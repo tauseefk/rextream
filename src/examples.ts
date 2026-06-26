@@ -19,10 +19,10 @@ const $oneSecStream = Stream.fromInterval(100).filter(skipN(10));
 
 // - The stream will print emitted values until the emitted value is 50, then unsubscribes.
 // - Once unsubscribed or naturally completed, the completion handler is executed.
-$oneSecStream.subscribe({
+const oneSecStreamTeardown = $oneSecStream.subscribe({
   next: (tick) => {
     console.log(tick);
-    if (tick >= 50) $oneSecStream.unsubscribe?.();
+    if (tick >= 50) oneSecStreamTeardown();
   },
   complete: () => {
     console.log('stream concluded');
@@ -38,10 +38,10 @@ const $halfSecStream = Stream.fromInterval(500);
 const $mixedTimerStream =
   Stream.fromInterval(1000).withLatestFrom($halfSecStream);
 
-$mixedTimerStream.subscribe({
+const mixedTimerStreamTeardown = $mixedTimerStream.subscribe({
   next: ([halfSecTick, oneSecTick]) => {
     console.log(halfSecTick, oneSecTick);
-    if (halfSecTick >= 5) $mixedTimerStream.unsubscribe?.();
+    if (halfSecTick >= 5) mixedTimerStreamTeardown();
   },
   complete: () => {
     console.log('stream concluded');
@@ -77,8 +77,7 @@ const rs = new ReadableStream({
 
 // Emit a tuple of values every 500 millisecond
 //
-// - `Stream.fromReadableStream(rs)` creates a stream that emits values read from the ReadableStream.
-
+// The inner readable stream is driven externally via the timer stream.
 const readableStreamUnsubscribe = $halfSecStream
   .switchMap(() => {
     return Stream.fromReadableStream(rs);
@@ -97,8 +96,7 @@ const readableStreamUnsubscribe = $halfSecStream
 
 // Emit all values eagerly
 //
-// - `Stream.eagerFromReadableStream(rs)` creates a stream that emits values read from the ReadableStream.
-
+// The inner readable stream is driven internally to completion.
 const $eagerFromReadableStream = Stream.eagerFromReadableStream(rs);
 const eagerFromReadableStreamUnsubscribe = $eagerFromReadableStream.subscribe({
   next: ({ done, value }) => {
