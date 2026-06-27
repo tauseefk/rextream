@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Stream, { Observer } from '../src/index';
+import { Observer, Stream, Subject, merge } from '../src/index';
 
 function collect<T>(stream: Stream<T>) {
   const values: T[] = [];
@@ -193,5 +193,63 @@ describe('switchMap into fromReadableStream', () => {
     outer.next(0);
     await flush();
     expect(collectedStream.values).toEqual([{ value: 42, done: false }]);
+  });
+});
+
+describe('merge', () => {
+  it('forwards values from all source streams in order', () => {
+    const a = manualStream<number>();
+    const b = manualStream<number>();
+    const collectedStream = collect(merge<number>(a.stream, b.stream));
+
+    a.next(1);
+    b.next(2);
+    a.next(3);
+    b.next(4);
+
+    expect(collectedStream.values).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe('Subject', () => {
+  it('emits the current value on subscribe then forwards subsequent values', () => {
+    const subject = new Subject<number>(0);
+    const collectedStream = collect(subject);
+
+    subject.next(1);
+    subject.next(2);
+
+    expect(collectedStream.values).toEqual([0, 1, 2]);
+  });
+
+  it('replays the latest value to a late subscriber', () => {
+    const subject = new Subject<number>(0);
+    subject.next(1);
+    subject.next(2);
+
+    const collectedStream = collect(subject);
+
+    expect(collectedStream.values).toEqual([2]);
+  });
+
+  it('casts to all concurrent subscribers', () => {
+    const subject = new Subject<number>(0);
+    const a = collect(subject);
+    const b = collect(subject);
+
+    subject.next(1);
+
+    expect(a.values).toEqual([0, 1]);
+    expect(b.values).toEqual([0, 1]);
+  });
+
+  it("doesn't emit to unsubscribed observer", () => {
+    const subject = new Subject<number>(0);
+    const collectedStream = collect(subject);
+
+    collectedStream.teardown();
+    subject.next(1);
+
+    expect(collectedStream.values).toEqual([0]);
   });
 });
