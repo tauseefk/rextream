@@ -1,15 +1,11 @@
 {
   "name": "rextream",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Everything is streams.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
-  "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
+  "files": ["dist", "README.md", "LICENSE"],
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
@@ -25,10 +21,7 @@
     "type": "git",
     "url": "git+https://github.com/tauseefk/rextream.git"
   },
-  "keywords": [
-    "observables",
-    "streams"
-  ],
+  "keywords": ["observables", "streams"],
   "author": "tauseefk",
   "license": "MIT",
   "bugs": {
